@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'package:pet_care_simulator/features/expeditions/presentation/ViewModel/expedition_ViewModel.dart';
+import 'package:pet_care_simulator/features/expeditions/presentation/view_model/expedition_view_model.dart';
 import 'package:pet_care_simulator/features/expeditions/presentation/widgets/destination_card.dart';
 import 'package:pet_care_simulator/features/expeditions/presentation/widgets/expedition_pet_selector.dart';
 import 'package:pet_care_simulator/features/expeditions/presentation/widgets/pending_reward_card.dart';

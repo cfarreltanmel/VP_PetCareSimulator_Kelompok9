@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:pet_care_simulator/features/achievements/presentation/ViewModel/achievement_view_model.dart';
+import 'package:pet_care_simulator/features/achievements/presentation/view_model/achievement_view_model.dart';
 import 'package:pet_care_simulator/features/achievements/presentation/widgets/achievement_card.dart';
 import 'package:pet_care_simulator/features/achievements/presentation/widgets/achievement_progress_card.dart';
 

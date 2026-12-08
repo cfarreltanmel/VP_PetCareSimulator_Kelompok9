@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'package:pet_care_simulator/features/achievements/presentation/ViewModel/achievement_view_model.dart';
+import 'package:pet_care_simulator/features/achievements/presentation/view_model/achievement_view_model.dart';
 
 /// UI-07: banner pencapaian di atas layar mana pun yang sedang terbuka.
 /// Dipasang sekali lewat MaterialApp.builder.

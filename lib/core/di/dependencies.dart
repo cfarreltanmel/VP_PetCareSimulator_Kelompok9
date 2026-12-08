@@ -2,13 +2,13 @@ import 'dart:math';
 
 import '../../features/achievements/data/repoimpl/achievment_repo_impl.dart';
 import '../../features/achievements/domain/achievment_tracker_impl.dart';
-import '../../features/achievements/presentation/ViewModel/achievement_view_model.dart';
+import '../../features/achievements/presentation/view_model/achievement_view_model.dart';
 import '../../features/expeditions/data/datasource/expedition_service.dart';
 import '../../features/expeditions/data/repoimpl/expedition_repo_impl.dart';
 import '../../features/expeditions/domain/repositories/expedition_repository.dart';
 import '../../features/expeditions/domain/usecases/claim_reward_use_case.dart';
 import '../../features/expeditions/domain/usecases/start_expedition_use_case.dart';
-import '../../features/expeditions/presentation/ViewModel/expedition_ViewModel.dart';
+import '../../features/expeditions/presentation/view_model/expedition_view_model.dart';
 import '../../features/pets/data/repositories/pet_repository_impl.dart';
 import '../../features/pets/domain/use_cases/adopt_pet_use_case.dart';
 import '../../features/pets/domain/use_cases/feed_pet_use_case.dart';
