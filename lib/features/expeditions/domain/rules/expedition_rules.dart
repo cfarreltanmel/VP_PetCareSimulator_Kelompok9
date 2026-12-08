@@ -9,7 +9,6 @@ class ExpeditionRules {
   static const claimFailed = 'Gagal mengambil hadiah, coba lagi';
   static const fullBagTitle = 'Hadiah (tas penuh)';
   static const noPetSelected = 'Pilih peliharaan dulu';
-  // Tidak ada di SRS; ganti sesuai kesepakatan grup.
   static const loadFailed = 'Ekspedisi tidak bisa dimuat, coba lagi';
 
   static const int fullBagRefundPercent = 50; 
