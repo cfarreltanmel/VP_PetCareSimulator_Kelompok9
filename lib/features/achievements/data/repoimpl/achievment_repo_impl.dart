@@ -41,8 +41,6 @@ class AchievementRepositoryImpl implements AchievementRepository {
 
   @override
   Future<Achievement?> unlock(String id, int hour) async {
-    // Cek dan tandai SINKRON sebelum await pertama: dua evaluasi yang
-    // berjalan bersamaan tidak mungkin sama-sama lolos (FR-PCP-01).
     if (_unlockedHours.containsKey(id)) return null;
     final matches = AchievementRules.all.where((a) => a.id == id);
     if (matches.isEmpty) throw ArgumentError('Achievement tidak dikenal: $id');

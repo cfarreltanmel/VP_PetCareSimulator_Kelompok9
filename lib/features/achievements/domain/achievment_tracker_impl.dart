@@ -33,8 +33,6 @@ class AchievementTrackerImpl implements AchievementTracker {
 
   StreamSubscription<int>? _balanceSub;
 
-  /// Jaring pengaman Juragan: transaksi dari modul mana pun yang lupa memanggil
-  /// onTransactionRecorded tetap terevaluasi. Idempoten, aman dipanggil ganda.
   void start() {
     _balanceSub = _wallet.watchBalance().listen((_) => _safely(onTransactionRecorded));
   }
@@ -91,7 +89,6 @@ class AchievementTrackerImpl implements AchievementTracker {
     }
   }
 
-  /// Tandai dulu (repository), bayar sesudahnya. Id yang sudah terbuka -> null.
   Future<void> _unlock(String id) async {
     final hour = _clock.currentHour;
     final unlocked = await _achievements.unlock(id, hour);
@@ -101,7 +98,6 @@ class AchievementTrackerImpl implements AchievementTracker {
       amount: unlocked.reward,
       description: AchievementRules.rewardTitle(unlocked.name),
     ));
-    // Hadiah juga transaksi: bisa mendorong saldo ke >= 300.
     await onTransactionRecorded();
   }
 

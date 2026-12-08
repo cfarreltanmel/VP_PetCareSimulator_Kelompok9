@@ -12,10 +12,9 @@ class ExpeditionRules {
   // Tidak ada di SRS; ganti sesuai kesepakatan grup.
   static const loadFailed = 'Ekspedisi tidak bisa dimuat, coba lagi';
 
-  static const int fullBagRefundPercent = 50; // FR-EKS-05
-
+  static const int fullBagRefundPercent = 50; 
   static int fullBagRefund(int itemPrice) =>
-      itemPrice * fullBagRefundPercent ~/ 100; // dibulatkan ke bawah
+      itemPrice * fullBagRefundPercent ~/ 100; 
 
   static String stageNeeded(PetStage s) => 'Butuh tahap ${s.label}';
   static String rewardTitle(String destinationName) =>

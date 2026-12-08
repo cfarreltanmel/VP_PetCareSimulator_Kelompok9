@@ -19,11 +19,10 @@ class AchievementRules {
     Achievement(id: juragan, name: 'Juragan', reward: 20),
   ];
 
-  // Ambang (NFR-ARS-10: satu tempat)
   static const int familyPetCount = 3;
   static const int juraganBalance = 300;
   static const int penjelajahClaims = 3;
-  static const String medicineItemId = 'obat'; // idealnya milik B/A, lihat catatan
+  static const String medicineItemId = 'obat'; 
 
   static String rewardTitle(String name) => 'Pencapaian: $name';
 }

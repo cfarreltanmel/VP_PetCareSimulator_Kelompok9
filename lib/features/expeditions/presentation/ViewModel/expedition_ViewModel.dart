@@ -106,7 +106,7 @@ class ExpeditionViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void clearMessage() => _message = null; // sengaja tanpa notify
+  void clearMessage() => _message = null; 
 
   /// FR-EKS-01. Dipanggil saat layar pertama dibuka dan saat Retry.
   Future<void> loadDestinations() async {

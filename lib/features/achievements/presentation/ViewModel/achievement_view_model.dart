@@ -28,10 +28,8 @@ class AchievementViewModel extends ChangeNotifier {
 
   List<Achievement> get achievements => _items;
 
-  /// Banner yang sedang tampil (UI-07), `null` bila antrean kosong.
   Achievement? get banner => _banners.isEmpty ? null : _banners.first;
 
-  /// Dipanggil View setelah banner tampil beberapa detik atau di-tap.
   void dismissBanner() {
     if (_banners.isEmpty) return;
     _banners.removeAt(0);
