@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_care_simulator/features/shop/domain/item.dart';
 import 'package:pet_care_simulator/features/shop/domain/shop_exception.dart';
 import 'package:pet_care_simulator/features/shop/domain/use_cases/sell_item_use_case.dart';
-import 'package:pet_care_simulator/features/wallet/domain/transaction.dart';
 
 import '../fakes/fake_inventory_repository.dart';
 import '../fakes/fake_wallet_repository.dart';
