@@ -7,7 +7,7 @@ import '../../../shop/domain/repositories/shop_repository.dart';
 import '../../../wallet/domain/repositories/wallet_repository.dart';
 import '../../../wallet/domain/transaction.dart';
 import '../exceptions/expedition_exception.dart';
-import '../expedition_rules.dart';
+import 'package:pet_care_simulator/features/expeditions/domain/rules/expedition_rules.dart';
 import '../repositories/expedition_repository.dart';
 
 class ClaimRewardUseCase {
