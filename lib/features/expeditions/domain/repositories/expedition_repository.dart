@@ -17,7 +17,6 @@ abstract class ExpeditionRepository {
 
   // --- Stream tambahan ---
   Stream<void> watchPendingRewards();
-  Stream<void> watchClaimedRewardCount();   // dipakai AchievementTracker (Penjelajah)
 
   // --- Server (service + mapper) ---
   Future<List<Destination>> fetchDestinations();          // throw ExpeditionUnavailableException

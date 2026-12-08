@@ -34,7 +34,7 @@ class AchievementTrackerImpl implements AchievementTracker {
   StreamSubscription<int>? _balanceSub;
 
   void start() {
-    _balanceSub = _wallet.watchBalance().listen((_) => _safely(onTransactionRecorded));
+    _balanceSub ??= _wallet.watchBalance().listen((_) => _safely(onTransactionRecorded));
   }
 
   @override

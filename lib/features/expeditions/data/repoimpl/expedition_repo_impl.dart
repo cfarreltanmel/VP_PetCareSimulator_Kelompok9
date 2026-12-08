@@ -25,12 +25,17 @@ class ExpeditionRepoImpl implements ExpeditionRepository {
 
   final _expeditionsCtrl = StreamController<void>.broadcast();
   final _pendingCtrl = StreamController<void>.broadcast();
-  final _claimedCtrl = StreamController<void>.broadcast();
 
   @override
-  List<Expedition> get activeExpeditions => _active;
+  List<Expedition> get activeExpeditions => List.unmodifiable(_active);
   @override
-  List<PendingReward> get pendingRewards => _pending;
+  List<PendingReward> get pendingRewards => List.unmodifiable(_pending);
+
+  void dispose() {
+    _expeditionsCtrl.close();
+    _pendingCtrl.close();
+  }
+
   @override
   int get claimedRewardCount => _claimedCount;
 
@@ -38,9 +43,6 @@ class ExpeditionRepoImpl implements ExpeditionRepository {
   Stream<void> watchExpeditions() => _expeditionsCtrl.stream;
   @override
   Stream<void> watchPendingRewards() => _pendingCtrl.stream;
-  @override
-  Stream<void> watchClaimedRewardCount() => _claimedCtrl.stream;
-
   @override
   bool isPetOnExpedition(String petId) => _active.any((e) => e.petId == petId);
 
@@ -81,7 +83,7 @@ class ExpeditionRepoImpl implements ExpeditionRepository {
   @override
   Future<void> completeFinishedExpeditions(int currentHour) async {
     final finished = _active.where((e) => currentHour >= e.endHour).toList();
-    if (finished.isEmpty) return; 
+    if (finished.isEmpty) return;
 
     _active = _active.where((e) => currentHour < e.endHour).toList();
     _pending = [
@@ -106,7 +108,6 @@ class ExpeditionRepoImpl implements ExpeditionRepository {
     _claimedCount += 1;
     await _persist();
     _pendingCtrl.add(null);
-    _claimedCtrl.add(null);
   }
 
   @override
@@ -124,7 +125,6 @@ class ExpeditionRepoImpl implements ExpeditionRepository {
 
     _expeditionsCtrl.add(null);
     _pendingCtrl.add(null);
-    _claimedCtrl.add(null);
   }
 
   Future<void> _persist() => _storage.writeJson(_storageKey, {

@@ -5,7 +5,6 @@ import '../../features/achievements/domain/achievment_tracker_impl.dart';
 import '../../features/achievements/presentation/view_model/achievement_view_model.dart';
 import '../../features/expeditions/data/datasource/expedition_service.dart';
 import '../../features/expeditions/data/repoimpl/expedition_repo_impl.dart';
-import '../../features/expeditions/domain/repositories/expedition_repository.dart';
 import '../../features/expeditions/domain/usecases/claim_reward_use_case.dart';
 import '../../features/expeditions/domain/usecases/start_expedition_use_case.dart';
 import '../../features/expeditions/presentation/view_model/expedition_view_model.dart';
@@ -58,7 +57,7 @@ class AppDependencies {
   final InventoryRepository inventoryRepository;
   final DailyPurchaseRepository dailyPurchaseRepository;
   final ShopRepository shopRepository;
-  final ExpeditionRepository expeditionRepository;
+  final ExpeditionRepoImpl expeditionRepository;
   final AchievementRepositoryImpl achievementRepository;
   final AchievementTrackerImpl achievementTracker;
 
@@ -158,7 +157,6 @@ class AppDependencies {
       expeditions: expeditionRepo,
       wallet: walletRepo,
       inventory: inventoryRepo,
-      shop: shopRepo,
       clock: clockRepo,
       achievements: achievementTracker,
     );
@@ -226,6 +224,7 @@ class AppDependencies {
     achievementViewModel.dispose();
     achievementTracker.dispose();
     achievementRepository.dispose();
+    expeditionRepository.dispose();
     clockRepository.dispose();
     petRepository.dispose();
   }

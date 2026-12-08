@@ -21,7 +21,6 @@ class StartExpeditionUseCase {
   final PetRepository _pets;
   final GameClockRepository _clock;
 
-  /// Melempar [ExpeditionRejectedException] bila ditolak. Tidak menyentuh server.
   Future<void> call({
     required String petId,
     required Destination destination,

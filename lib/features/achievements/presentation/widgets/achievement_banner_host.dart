@@ -50,7 +50,8 @@ class _AchievementBannerHostState extends State<AchievementBannerHost> {
   void _onChanged() {
     if (widget.viewModel.banner == null || _timer?.isActive == true) return;
     _timer = Timer(_visibleFor, () {
-      widget.viewModel.dismissBanner(); // notify -> _onChanged -> timer berikutnya
+      widget.viewModel
+          .dismissBanner(); // notify -> _onChanged -> timer berikutnya
     });
   }
 
@@ -99,8 +100,9 @@ class _AchievementBannerHostState extends State<AchievementBannerHost> {
                             const SizedBox(width: 12),
                             Flexible(
                               child: Text(
-                                'Pencapaian terbuka: ${banner.name} '
-                                '(+${banner.reward} koin)',
+                                'Pencapaian terbuka: ${banner.name} (+${banner.reward} koin)',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: colors.onPrimaryContainer,
                                   fontWeight: FontWeight.w600,
