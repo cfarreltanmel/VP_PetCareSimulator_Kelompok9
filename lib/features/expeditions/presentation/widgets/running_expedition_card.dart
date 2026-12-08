@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:pet_care_simulator/features/expeditions/presentation/ViewModel/expedition_ViewModel.dart';
+import 'package:pet_care_simulator/features/expeditions/presentation/view_model/expedition_view_model.dart';
 
 class RunningExpeditionCard extends StatelessWidget {
   const RunningExpeditionCard({super.key, required this.item});

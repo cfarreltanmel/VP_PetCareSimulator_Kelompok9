@@ -1,10 +1,15 @@
-import 'dart:async';
 import 'dart:math';
 
-import '../../features/achievements/domain/achievement_tracker.dart';
+import '../../features/achievements/data/repoimpl/achievment_repo_impl.dart';
+import '../../features/achievements/domain/achievment_tracker_impl.dart';
+import '../../features/achievements/presentation/view_model/achievement_view_model.dart';
+import '../../features/expeditions/data/datasource/expedition_service.dart';
+import '../../features/expeditions/data/repoimpl/expedition_repo_impl.dart';
 import '../../features/expeditions/domain/repositories/expedition_repository.dart';
+import '../../features/expeditions/domain/usecases/claim_reward_use_case.dart';
+import '../../features/expeditions/domain/usecases/start_expedition_use_case.dart';
+import '../../features/expeditions/presentation/view_model/expedition_view_model.dart';
 import '../../features/pets/data/repositories/pet_repository_impl.dart';
-import '../../features/pets/domain/models/pet.dart';
 import '../../features/pets/domain/use_cases/adopt_pet_use_case.dart';
 import '../../features/pets/domain/use_cases/feed_pet_use_case.dart';
 import '../../features/pets/domain/use_cases/play_pet_use_case.dart';
@@ -37,11 +42,14 @@ class AppDependencies {
     required this.dailyPurchaseRepository,
     required this.shopRepository,
     required this.expeditionRepository,
+    required this.achievementRepository,
     required this.achievementTracker,
     required this.mainShellViewModel,
     required this.petViewModel,
     required this.shopViewModel,
     required this.walletViewModel,
+    required this.expeditionViewModel,
+    required this.achievementViewModel,
   });
 
   final GameClockRepositoryImpl clockRepository;
@@ -51,12 +59,15 @@ class AppDependencies {
   final DailyPurchaseRepository dailyPurchaseRepository;
   final ShopRepository shopRepository;
   final ExpeditionRepository expeditionRepository;
-  final AchievementTracker achievementTracker;
+  final AchievementRepositoryImpl achievementRepository;
+  final AchievementTrackerImpl achievementTracker;
 
   final MainShellViewModel mainShellViewModel;
   final PetViewModel petViewModel;
   final ShopViewModel shopViewModel;
   final WalletViewModel walletViewModel;
+  final ExpeditionViewModel expeditionViewModel;
+  final AchievementViewModel achievementViewModel;
 
   static Future<AppDependencies> init({
     double serviceFailureRate = 0.1,
@@ -67,7 +78,12 @@ class AppDependencies {
       failureRate: serviceFailureRate,
       random: random,
     );
+    final expeditionService = ExpeditionService(
+      failureRate: serviceFailureRate,
+      random: random,
+    );
 
+    // Repositories (satu instance per app, NFR-ARS-04).
     final clockRepo = GameClockRepositoryImpl(storage);
     final petRepo = PetRepositoryImpl(storage);
     final walletRepo = WalletRepositoryImpl(storage);
@@ -75,9 +91,19 @@ class AppDependencies {
     final dailyPurchaseRepo = DailyPurchaseRepositoryImpl(storage);
     final shopRepo = ShopRepositoryImpl(shopService);
 
-    // TODO(Module3): Replace with ExpeditionRepoImpl + AchievementTrackerImpl once Module3 merges.
-    final expeditionRepo = _PendingExpeditionRepository();
-    final achievementTracker = _PendingAchievementTracker();
+    final expeditionRepo = ExpeditionRepoImpl(expeditionService, storage);
+    await expeditionRepo.load(); // pulihkan ekspedisi dan reward (TC-25)
+
+    final achievementRepo = AchievementRepositoryImpl(storage);
+
+    // Tracker dibuat sebelum use case yang memakainya.
+    final achievementTracker = AchievementTrackerImpl(
+      achievements: achievementRepo,
+      wallet: walletRepo,
+      pets: petRepo,
+      expeditions: expeditionRepo,
+      clock: clockRepo,
+    )..start();
 
     // Use-cases.
     final advanceTime = AdvanceTimeUseCase(
@@ -123,6 +149,19 @@ class AppDependencies {
       inventory: inventoryRepo,
       wallet: walletRepo,
     );
+    final startExpedition = StartExpeditionUseCase(
+      expeditions: expeditionRepo,
+      pets: petRepo,
+      clock: clockRepo,
+    );
+    final claimReward = ClaimRewardUseCase(
+      expeditions: expeditionRepo,
+      wallet: walletRepo,
+      inventory: inventoryRepo,
+      shop: shopRepo,
+      clock: clockRepo,
+      achievements: achievementTracker,
+    );
 
     // ViewModels.
     final mainShellViewModel = MainShellViewModel(
@@ -149,6 +188,16 @@ class AppDependencies {
       currentHour: () => clockRepo.currentHour,
     );
     final walletViewModel = WalletViewModel(wallet: walletRepo);
+    final expeditionViewModel = ExpeditionViewModel(
+      expeditions: expeditionRepo,
+      pets: petRepo,
+      clock: clockRepo,
+      startExpedition: startExpedition,
+      claimReward: claimReward,
+    );
+    final achievementViewModel = AchievementViewModel(
+      achievements: achievementRepo,
+    );
 
     return AppDependencies._(
       clockRepository: clockRepo,
@@ -158,59 +207,28 @@ class AppDependencies {
       dailyPurchaseRepository: dailyPurchaseRepo,
       shopRepository: shopRepo,
       expeditionRepository: expeditionRepo,
+      achievementRepository: achievementRepo,
       achievementTracker: achievementTracker,
       mainShellViewModel: mainShellViewModel,
       petViewModel: petViewModel,
       shopViewModel: shopViewModel,
       walletViewModel: walletViewModel,
+      expeditionViewModel: expeditionViewModel,
+      achievementViewModel: achievementViewModel,
     );
   }
 
   void dispose() {
+    // ViewModel dulu, baru tracker dan repository.
     mainShellViewModel.dispose();
     petViewModel.dispose();
     shopViewModel.dispose();
     walletViewModel.dispose();
+    expeditionViewModel.dispose();
+    achievementViewModel.dispose();
+    achievementTracker.dispose();
+    achievementRepository.dispose();
     clockRepository.dispose();
     petRepository.dispose();
   }
-}
-
-// Temporary no-op stubs so Modules A & B can run before Module 3 merges.
-class _PendingExpeditionRepository implements ExpeditionRepository {
-  @override
-  bool isPetOnExpedition(String petId) => false;
-
-  @override
-  int? activeEndHourForPet(String petId) => null;
-
-  @override
-  Stream<void> watchExpeditions() => const Stream<void>.empty();
-
-  @override
-  Future<void> completeFinishedExpeditions(int currentHour) async {}
-}
-
-class _PendingAchievementTracker implements AchievementTracker {
-  @override
-  Future<void> onFeedCompleted({
-    required String itemId,
-    required bool wasSakit,
-    required Pet updatedPet,
-  }) async {}
-
-  @override
-  Future<void> onPetPlayed(Pet updatedPet) async {}
-
-  @override
-  Future<void> onPetAdopted(int totalPets) async {}
-
-  @override
-  Future<void> onTimeAdvanced() async {}
-
-  @override
-  Future<void> onTransactionRecorded() async {}
-
-  @override
-  Future<void> onExpeditionRewardClaimed() async {}
 }
