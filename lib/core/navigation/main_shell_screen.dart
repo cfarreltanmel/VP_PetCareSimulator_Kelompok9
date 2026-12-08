@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'main_shell_view_model.dart';
-import '../widgets/achievement_unlock_banner.dart';
 import '../widgets/app_status_app_bar.dart';
 
 class MainShellScreen extends StatefulWidget {
@@ -61,7 +60,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
           return widget.firstNameScreen;
         }
 
-        final bannerMessage = vm.activeBannerMessage;
         return Scaffold(
           appBar: AppStatusAppBar(
             title: _tabTitles[vm.selectedTabIndex],
@@ -72,30 +70,19 @@ class _MainShellScreenState extends State<MainShellScreen> {
             onCoinTap: _openWallet,
           ),
           body: SafeArea(
-            child: Column(
-              children: [
-                if (bannerMessage != null)
-                  AchievementUnlockBanner(
-                    message: bannerMessage,
-                    onDismiss: vm.dismissBanner,
-                  ),
-                Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: IndexedStack(
-                        index: vm.selectedTabIndex,
-                        children: [
-                          widget.petScreen,
-                          widget.shopScreen,
-                          widget.expeditionScreen,
-                          widget.achievementScreen,
-                        ],
-                      ),
-                    ),
-                  ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: IndexedStack(
+                  index: vm.selectedTabIndex,
+                  children: [
+                    widget.petScreen,
+                    widget.shopScreen,
+                    widget.expeditionScreen,
+                    widget.achievementScreen,
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           bottomNavigationBar: NavigationBar(

@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import '../../../expeditions/domain/repositories/expedition_repository.dart';
 import '../../../shop/domain/inventory_entry.dart';
 import '../../../shop/domain/repositories/inventory_repository.dart';
-import '../../../time/domain/repositories/game_clock_repository.dart';
 import '../../../time/domain/rules/time_rules.dart';
 import '../../../time/domain/use_cases/advance_time_use_case.dart';
 import '../../domain/exceptions/pet_exception.dart';
@@ -36,7 +35,6 @@ class FeedItemOption {
 class PetViewModel extends ChangeNotifier {
   PetViewModel({
     required this._petRepository,
-    required this._clockRepository,
     required this._inventoryRepository,
     required this._expeditionRepository,
     required this._feedPet,
@@ -46,12 +44,10 @@ class PetViewModel extends ChangeNotifier {
     required this._advanceTime,
   }) {
     _pets = _petRepository.pets;
-    _currentHour = _clockRepository.currentHour;
     _syncSelectedPet();
   }
 
   final PetRepository _petRepository;
-  final GameClockRepository _clockRepository;
   final InventoryRepository _inventoryRepository;
   final ExpeditionRepository _expeditionRepository;
   final FeedPetUseCase _feedPet;
@@ -61,12 +57,10 @@ class PetViewModel extends ChangeNotifier {
   final AdvanceTimeUseCase _advanceTime;
 
   StreamSubscription<List<Pet>>? _petsSub;
-  StreamSubscription<int>? _clockSub;
   StreamSubscription<List<InventoryEntry>>? _inventorySub;
   StreamSubscription<void>? _expeditionSub;
 
   List<Pet> _pets = const [];
-  int _currentHour = TimeRules.initialHour;
   final Map<String, int> _inventoryById = {};
   final List<String> _messages = [];
 
@@ -100,13 +94,7 @@ class PetViewModel extends ChangeNotifier {
   ];
 
   List<Pet> get pets => List.unmodifiable(_pets);
-  String? get selectedPetId => _selectedPetId;
-  int get currentHour => _currentHour;
-  int get currentDay => TimeRules.dayOf(_currentHour);
   bool get isBusy => _busy;
-
-  bool get needsFirstPetName =>
-      !_petRepository.hasInitializedFirstPet && _pets.isEmpty;
 
   bool get canFreeAdopt =>
       _petRepository.hasInitializedFirstPet && _pets.isEmpty;
@@ -117,11 +105,6 @@ class PetViewModel extends ChangeNotifier {
       if (pet.id == _selectedPetId) return pet;
     }
     return null;
-  }
-
-  bool get isSelectedPetOnExpedition {
-    final pet = selectedPet;
-    return pet != null && _expeditionRepository.isPetOnExpedition(pet.id);
   }
 
   String get selectedPetActivityLabel {
@@ -154,11 +137,6 @@ class PetViewModel extends ChangeNotifier {
     _petsSub = _petRepository.watchPets().listen((updatedPets) {
       _pets = updatedPets;
       _syncSelectedPet();
-      _notify();
-    });
-
-    _clockSub = _clockRepository.watchHour().listen((hour) {
-      _currentHour = hour;
       _notify();
     });
 
@@ -240,7 +218,6 @@ class PetViewModel extends ChangeNotifier {
     } finally {
       _busy = false;
       _pets = _petRepository.pets;
-      _currentHour = _clockRepository.currentHour;
       _syncSelectedPet();
       _notify();
     }
@@ -265,7 +242,6 @@ class PetViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _petsSub?.cancel();
-    _clockSub?.cancel();
     _inventorySub?.cancel();
     _expeditionSub?.cancel();
     super.dispose();
