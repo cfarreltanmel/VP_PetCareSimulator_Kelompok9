@@ -58,7 +58,7 @@ class AppDependencies {
   final InventoryRepository inventoryRepository;
   final DailyPurchaseRepository dailyPurchaseRepository;
   final ShopRepository shopRepository;
-  final ExpeditionRepository expeditionRepository;
+  final ExpeditionRepoImpl expeditionRepository;
   final AchievementRepositoryImpl achievementRepository;
   final AchievementTrackerImpl achievementTracker;
 
@@ -158,7 +158,6 @@ class AppDependencies {
       expeditions: expeditionRepo,
       wallet: walletRepo,
       inventory: inventoryRepo,
-      shop: shopRepo,
       clock: clockRepo,
       achievements: achievementTracker,
     );
@@ -228,6 +227,7 @@ class AppDependencies {
     achievementViewModel.dispose();
     achievementTracker.dispose();
     achievementRepository.dispose();
+    expeditionRepository.dispose();
     clockRepository.dispose();
     petRepository.dispose();
   }
