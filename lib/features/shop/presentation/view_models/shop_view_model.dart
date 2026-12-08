@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../pets/domain/rules/pet_rules.dart';
+import '../../../time/domain/repositories/game_clock_repository.dart';
 import '../../domain/inventory_entry.dart';
 import '../../domain/item.dart';
 import '../../domain/pricing_rules.dart';
@@ -15,44 +17,43 @@ class ShopViewModel extends ChangeNotifier {
   ShopViewModel({
     required ShopRepository shop,
     required InventoryRepository inventory,
+    required GameClockRepository clock,
     required BuyItemUseCase buyItem,
     required SellItemUseCase sellItem,
-    required int Function() currentHour,
   })  : _shop = shop,
         _inventoryRepo = inventory,
+        _clock = clock,
         _buyItem = buyItem,
-        _sellItem = sellItem,
-        _currentHour = currentHour;
+        _sellItem = sellItem;
 
   final ShopRepository _shop;
   final InventoryRepository _inventoryRepo;
+  final GameClockRepository _clock;
   final BuyItemUseCase _buyItem;
   final SellItemUseCase _sellItem;
-
-  /// Jam saat ini. Sementara diisi dari luar (misalnya () => 0).
-  /// Nanti diganti dengan GameClockRepository milik modul A.
-  final int Function() _currentHour;
 
   List<Item> _catalog = [];
   List<InventoryEntry> _inventory = [];
   StreamSubscription<List<InventoryEntry>>? _inventorySub;
+  StreamSubscription<int>? _clockSub;
+
+  // Jam saat ini, diikuti lewat stream jam dari modul A (TW-08 live).
+  int _hour = 0;
 
   bool _loadingCatalog = false;
   String? _catalogError;
 
-  /// True selama ada aksi yang belum selesai (beli atau jual).
-  /// Dipakai untuk menonaktifkan tombol dan mencegah pengiriman ganda (TC-26).
+  // True selama ada aksi yang belum selesai (beli atau jual).
   bool _busy = false;
 
   int _quantity = 1;
 
-  /// Pesan penolakan untuk SnackBar. Diambil satu kali oleh View.
+  // Pesan penolakan untuk SnackBar. Diambil satu kali oleh View.
   String? _message;
 
   bool _disposed = false;
 
-  // ---------- Getter untuk View ----------
-
+  int get hour => _hour;
   List<Item> get catalog => List.unmodifiable(_catalog);
   List<InventoryEntry> get inventory => List.unmodifiable(_inventory);
   bool get isLoadingCatalog => _loadingCatalog;
@@ -62,10 +63,22 @@ class ShopViewModel extends ChangeNotifier {
   int get usedSlots => _inventory.fold<int>(0, (s, e) => s + e.quantity);
   int get capacity => PricingRules.maxInventorySlots;
 
-  // Harga yang tampil dan yang dibayar. Sama karena memakai rumus yang sama (TW-08).
-  int priceOf(Item item) => PricingRules.priceAt(item, _currentHour());
+  // Harga yang tampil dan yang dibayar. Memakai jam yang sama (TW-08).
+  int priceOf(Item item) => PricingRules.priceAt(item, _hour);
 
-  // Mencari item katalog berdasarkan id, dipakai untuk menampilkan nama di inventaris.
+  // Efek item untuk UI-03. Angkanya diambil dari PetRules (modul A), jadi tidak ada angka yang diketik ulang di sini (NFR-ARS-10).
+  String effectOf(Item item) => switch (item.id) {
+        PetRules.biskuitId => 'Hunger ${_signed(PetRules.biskuitHungerDelta)}',
+        PetRules.ikanId => 'Hunger ${_signed(PetRules.ikanHungerDelta)}',
+        PetRules.obatId =>
+          'Hunger ${_signed(PetRules.obatHungerDelta)}, '
+              'Happiness ${_signed(PetRules.obatHappinessDelta)}',
+        PetRules.vitaminId => 'Energy ${_signed(PetRules.vitaminEnergyDelta)}',
+        PetRules.bolaId =>
+          'Main: Happiness ${_signed(PetRules.playHappinessGainWithBola)}',
+        _ => '',
+      };
+
   Item? itemById(String id) {
     for (final item in _catalog) {
       if (item.id == id) return item;
@@ -82,6 +95,11 @@ class ShopViewModel extends ChangeNotifier {
 
   // Dipanggil sekali saat layar dibuka.
   void start() {
+    _hour = _clock.currentHour;
+    _clockSub ??= _clock.watchHour().listen((hour) {
+      _hour = hour;
+      _notify();
+    });
     _inventorySub ??= _inventoryRepo.watchInventory().listen((entries) {
       _inventory = entries;
       _notify();
@@ -99,7 +117,6 @@ class ShopViewModel extends ChangeNotifier {
     try {
       _catalog = await _shop.fetchCatalog();
     } catch (_) {
-      // Error dari service tidak boleh sampai ke View (NFR-ARS-09).
       _catalogError = 'Toko tidak bisa dibuka, coba lagi';
     } finally {
       _loadingCatalog = false;
@@ -107,19 +124,17 @@ class ShopViewModel extends ChangeNotifier {
     }
   }
 
-  // Jumlah untuk pembelian, dibatasi 1 sampai 5 (UI-03).
   void setQuantity(int value) {
     _quantity = value.clamp(1, 5);
     _notify();
   }
 
   Future<void> buy(Item item) async {
-    // Flag diset sebelum await pertama. Pemanggilan kedua langsung keluar (TC-26).
     if (_busy) return;
     _setBusy(true);
 
     try {
-      await _buyItem(item: item, quantity: _quantity, hour: _currentHour());
+      await _buyItem(item: item, quantity: _quantity, hour: _hour);
     } on ShopException catch (e) {
       _message = e.message;
     } catch (_) {
@@ -134,7 +149,7 @@ class ShopViewModel extends ChangeNotifier {
     _setBusy(true);
 
     try {
-      await _sellItem(item: item, hour: _currentHour());
+      await _sellItem(item: item, hour: _hour);
     } on ShopException catch (e) {
       _message = e.message;
     } catch (_) {
@@ -144,12 +159,14 @@ class ShopViewModel extends ChangeNotifier {
     }
   }
 
+  static String _signed(int value) =>
+      value > 0 ? '+$value' : '−${value.abs()}';
+
   void _setBusy(bool value) {
     _busy = value;
     _notify();
   }
 
-  // Mencegah notifyListeners setelah dispose, karena stream bisa masih berjalan.
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -157,6 +174,7 @@ class ShopViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _clockSub?.cancel();
     _inventorySub?.cancel();
     super.dispose();
   }

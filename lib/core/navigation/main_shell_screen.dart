@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'main_shell_view_model.dart';
-import 'widgets/achievement_unlock_banner.dart';
-import 'widgets/app_status_app_bar.dart';
+import '../widgets/achievement_unlock_banner.dart';
+import '../widgets/app_status_app_bar.dart';
 
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({

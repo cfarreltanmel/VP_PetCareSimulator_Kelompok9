@@ -183,9 +183,9 @@ class AppDependencies {
     final shopViewModel = ShopViewModel(
       shop: shopRepo,
       inventory: inventoryRepo,
+      clock: clockRepo,
       buyItem: buyItem,
       sellItem: sellItem,
-      currentHour: () => clockRepo.currentHour,
     );
     final walletViewModel = WalletViewModel(wallet: walletRepo);
     final expeditionViewModel = ExpeditionViewModel(
