@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_care_simulator/features/wallet/domain/transaction.dart';
 import 'package:pet_care_simulator/features/wallet/presentation/view_models/wallet_view_model.dart';
+import '../../shop/fakes/fake_game_clock_repository.dart';
 
 import '../../shop/fakes/fake_wallet_repository.dart';
 
@@ -11,7 +12,8 @@ void main() {
       await wallet.record(Transaction(hour: i, amount: 1, description: 'T$i'));
     }
 
-    final vm = WalletViewModel(wallet: wallet)..start();
+    final vm = WalletViewModel(wallet: wallet, clock: FakeGameClockRepository())
+  ..start();
     await Future<void>.delayed(Duration.zero);
 
     expect(vm.balance, 125);

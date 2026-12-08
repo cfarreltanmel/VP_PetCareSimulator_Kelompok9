@@ -49,7 +49,7 @@ void main() {
     );
     addTearDown(vm.dispose);
 
-    await tester.pumpWidget(MaterialApp(home: ShopScreen(viewModel: vm)));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ShopScreen(viewModel: vm))));
     await tester.pump();
 
     final buyButton = find.widgetWithText(ElevatedButton, 'Buy');

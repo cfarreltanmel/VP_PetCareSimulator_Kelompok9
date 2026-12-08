@@ -34,7 +34,7 @@ void main() {
     );
     addTearDown(vm.dispose);
 
-    await tester.pumpWidget(MaterialApp(home: ShopScreen(viewModel: vm)));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ShopScreen(viewModel: vm))));
     await tester.pumpAndSettle();
 
     expect(find.text('Toko tidak bisa dibuka, coba lagi'), findsOneWidget);

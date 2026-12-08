@@ -5,7 +5,6 @@ import '../../features/achievements/domain/achievment_tracker_impl.dart';
 import '../../features/achievements/presentation/view_model/achievement_view_model.dart';
 import '../../features/expeditions/data/datasource/expedition_service.dart';
 import '../../features/expeditions/data/repoimpl/expedition_repo_impl.dart';
-import '../../features/expeditions/domain/repositories/expedition_repository.dart';
 import '../../features/expeditions/domain/usecases/claim_reward_use_case.dart';
 import '../../features/expeditions/domain/usecases/start_expedition_use_case.dart';
 import '../../features/expeditions/presentation/view_model/expedition_view_model.dart';
@@ -170,7 +169,6 @@ class AppDependencies {
     );
     final petViewModel = PetViewModel(
       petRepository: petRepo,
-      clockRepository: clockRepo,
       inventoryRepository: inventoryRepo,
       expeditionRepository: expeditionRepo,
       feedPet: feedPet,
@@ -186,7 +184,7 @@ class AppDependencies {
       buyItem: buyItem,
       sellItem: sellItem,
     );
-    final walletViewModel = WalletViewModel(wallet: walletRepo);
+    final walletViewModel = WalletViewModel(wallet: walletRepo, clock: clockRepo);
     final expeditionViewModel = ExpeditionViewModel(
       expeditions: expeditionRepo,
       pets: petRepo,
@@ -218,7 +216,6 @@ class AppDependencies {
   }
 
   void dispose() {
-    // ViewModel dulu, baru tracker dan repository.
     mainShellViewModel.dispose();
     petViewModel.dispose();
     shopViewModel.dispose();
