@@ -2,11 +2,11 @@
 
 Author: Christian Farrel Tanmel
 
-**Context:** Project tree architecture is being decided.
-**Decision:** We selected MVVM Feature-first architecture, which separate app directories by features.
-**Rationale:** We decided to use Feature-first because the SRS module separate member's job by features (pets & time, shop & wallet, expeditions & achievements) not by layers.
-**Rejected alternative:** We did not use Layer-first because as said, the SRS module separate member's job by features.
-**Consequences:** For the team workflow, it is cleaner and more efficient to use Feature-first. It also helps the team to navigate between the app directories, for example something related to pets broke. So the we only need to go inside pets directory and ignore other directories to fix the problem.
+**Context:** Under SRS §2.4 and `NFR-ARS-01`–`NFR-ARS-06`, the project is split across three feature owners (Module A: Pets & Time, Module B: Shop & Wallet, Module C: Expeditions & Achievements) plus shared app infrastructure, so the repository layout needed clear boundaries that support parallel work and clean MVVM separation.
+**Decision:** We selected an MVVM feature-first directory layout under `lib/features/` (`pets/`, `time/`, `shop/`, `wallet/`, `expeditions/`, `achievements/`), each split into `data/`, `domain/`, and `presentation/`, alongside shared cross-feature code in `lib/core/` (`di/`, `navigation/`, `storage/`, `theme/`, `widgets/`).
+**Rationale:** Following the *Flutter Guide to App Architecture* (unidirectional data flow across Data, Domain, and UI layers) and *Orlova, Kadah & Blasco, Flutter Design Patterns and Best Practices (Packt, 2024), Chapters 6–7* (separating feature boundaries and presentation logic from domain and data layers), grouping code by feature keeps each member's data sources, repositories, use cases, ViewModels, and views cohesive while isolating shared wiring in `AppDependencies` (`lib/core/di/dependencies.dart`).
+**Rejected alternative:** We rejected a top-level layer-first layout (`lib/data/`, `lib/domain/`, `lib/presentation/`), because all three members would constantly edit the same directories and merge across unrelated features.
+**Consequences:** Team members can work independently inside their own feature folders and locate bugs quickly (for example, opening `lib/features/pets/` for pet issues), at the cost of coordinating shared abstractions and wiring in `lib/core/`.
 
 ## ADR-2: Cross-module contract for inventory and wallet
 
@@ -72,3 +72,23 @@ Author: Evelyn Tjandinegara
 **Rationale:** The shop server does not track player history, so this data belongs to the local store, not `ShopRepository`. Using one day function for both TW-07 and TW-08 keeps the two rules consistent.
 **Rejected alternative:** Store the count inside `ShopRepository`. Rejected because it mixes server calls with local storage, which makes the server contract harder to fake.
 **Consequences:** Adds one contract and one fake. The check order (after Bola, before coins) is our interpretation, since SRS does not specify it. The limit is per unit, so buying 3 Obat at once is rejected even if none were bought before.
+
+## ADR-5: Module A inter-module contracts and hour-by-hour simulation in AdvanceTimeUseCase
+
+Author: Christian Farrel Tanmel
+
+**Context:** Time progression (`FR-WKT-02`, supporting +1, +4, and +8 hour jumps) and pet state updates touch multiple features simultaneously: Module A's clock and pets, Module B's wallet/inventory state, and Module C's active expeditions and achievement checks. Under `NFR-ARS-01`–`NFR-ARS-06`, Module A must not couple directly to concrete data implementations owned by Modules B and C.
+**Decision:** Expose Module A state strictly through abstract repository interfaces—`GameClockRepository` (`currentHour`, `currentDay`, `watchHour()`, `incrementHour()`, implemented by `GameClockRepositoryImpl`) and `PetRepository` (`pets`, `hasInitializedFirstPet`, `watchPets()`, `findById()`, `hasPetNamed()`, `addPet()`, `updatePet()`, `updateAllPets()`, `removePet()`, implemented by `PetRepositoryImpl`)—and implement multi-hour jumps inside `AdvanceTimeUseCase` as an hour-by-hour simulation loop using domain rules (`TimeRules`, `PetRules`) and abstract inter-module contracts (`ExpeditionRepository`, `AchievementTracker`).
+**Rationale:** Per the *Flutter Guide to App Architecture* (domain use cases coordinating multiple repositories behind interfaces, with a single source of truth in repositories) and *Orlova, Kadah & Blasco, Flutter Design Patterns and Best Practices (Packt, 2024), Chapters 6–7* (dependency inversion and domain-layer encapsulation), stepping one hour per iteration preserves exact intermediate threshold transitions (such as expedition completion hours, market-day `TW-08` day boundaries, and hunger/happiness/energy decay) without duplicating logic across +1/+4/+8 buttons.
+**Rejected alternative:** Calculate a closed-form jump (`hours * delta`) directly inside `PetViewModel` or call concrete `ExpeditionService`/`StorageService` instances from the UI. Rejected because multi-hour jumps can cross expedition completion, day rollovers, and stat thresholds (`0..100` clamping) mid-jump, and concrete coupling would break independent module testing.
+**Consequences:** Other modules (such as Shop's market-day check and Expeditions' start/claim checks) depend only on `GameClockRepository` and `PetRepository` contracts and can substitute fakes in unit tests. Cross-module side effects remain cleanly sequenced in `AdvanceTimeUseCase` and wired in `AppDependencies`.
+
+## ADR-6: Derived pet state and shared MainShellViewModel for app shell navigation
+
+Author: Christian Farrel Tanmel
+
+**Context:** `Pet` displays computed `status` and `stage` derived from its stats (`hunger`, `happiness`, `energy`) and age (`NFR-ARS-08`), and the top-level app shell must coordinate first-pet onboarding (`FirstNameScreen`) vs. the 4-tab `NavigationBar` (`MainShellScreen`) plus the shared `AppStatusAppBar` across all three modules.
+**Decision:** Compute `status` and `stage` as derived getters on the immutable `Pet` domain entity (updated via `copyWith` with stats clamped to `0..100`) instead of storing mutable status/stage fields, and centralize shell readiness and tab coordination in `MainShellViewModel` watching `PetRepository` and `GameClockRepository`.
+**Rationale:** Following the *Flutter Guide to App Architecture* (single source of truth, immutable state models, and keeping ViewModels reactive without business rules leaking into widgets) and *Orlova, Kadah & Blasco, Flutter Design Patterns and Best Practices (Packt, 2024), Chapters 6–7* (separating presentation state from domain invariants), derived getters make stale `status`/`stage` combinations impossible, while `MainShellViewModel` keeps onboarding gating (`hasInitializedFirstPet`), active tab switching, and clock updates out of `MainShellScreen` widget code.
+**Rejected alternative:** Store `status` and `stage` separately in persistence and `Pet.copyWith`, or manage repository listeners and tab/onboarding state inside a stateful `MainShellScreen` widget. Rejected because stored derived fields drift out of sync with stats/age (`NFR-ARS-08`) and direct repository access in widgets violates MVVM separation.
+**Consequences:** Persisting and updating pets through `FeedPetUseCase`, `PlayPetUseCase`, `SleepPetUseCase`, `AdoptPetUseCase`, and `AdvanceTimeUseCase` automatically keeps `status` and `stage` consistent, and `MainShellScreen` stays a thin UI shell bound to `MainShellViewModel`.
