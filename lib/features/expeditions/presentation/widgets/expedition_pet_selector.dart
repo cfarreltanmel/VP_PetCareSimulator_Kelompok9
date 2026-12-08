@@ -39,7 +39,7 @@ class ExpeditionPetSelector extends StatelessWidget {
             label: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 200),
               child: Text(
-                '${pet.name} (${pet.stage.label} • E:${pet.energy})',
+                '${pet.name} (${pet.stage.label} • ${pet.status.label} • E:${pet.energy})',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

@@ -40,8 +40,11 @@ class StartExpeditionUseCase {
         ExpeditionRules.stageNeeded(destination.minStage),
       );
     }
-    if (pet.status == PetStatus.sakit || pet.status == PetStatus.lapar) {
+    if (pet.status == PetStatus.sakit) {
       throw const ExpeditionRejectedException(ExpeditionRules.mustBeHealthy);
+    }
+    if (pet.status == PetStatus.lapar) {
+      throw const ExpeditionRejectedException(ExpeditionRules.mustKenyang);
     }
     if (pet.energy < destination.minEnergy) {
       throw const ExpeditionRejectedException(ExpeditionRules.notEnoughEnergy);

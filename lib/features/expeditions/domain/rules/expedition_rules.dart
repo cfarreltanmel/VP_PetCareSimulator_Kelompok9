@@ -5,11 +5,11 @@ class ExpeditionRules {
 
   static const onExpedition = 'Sedang berekspedisi';
   static const mustBeHealthy = 'Peliharaan harus sehat dulu';
+  static const mustKenyang = 'Peliharaan harus kenyang dulu';
   static const notEnoughEnergy = 'Energi kurang';
   static const claimFailed = 'Gagal mengambil hadiah, coba lagi';
   static const fullBagTitle = 'Hadiah (tas penuh)';
   static const noPetSelected = 'Pilih peliharaan dulu';
-  // Tidak ada di SRS; ganti sesuai kesepakatan grup.
   static const loadFailed = 'Ekspedisi tidak bisa dimuat, coba lagi';
 
   static const int fullBagRefundPercent = 50; 
