@@ -92,3 +92,103 @@ Author: Christian Farrel Tanmel
 **Rationale:** Following the *Flutter Guide to App Architecture* (single source of truth, immutable state models, and keeping ViewModels reactive without business rules leaking into widgets) and *Orlova, Kadah & Blasco, Flutter Design Patterns and Best Practices (Packt, 2024), Chapters 6–7* (separating presentation state from domain invariants), derived getters make stale `status`/`stage` combinations impossible, while `MainShellViewModel` keeps onboarding gating (`hasInitializedFirstPet`), active tab switching, and clock updates out of `MainShellScreen` widget code.
 **Rejected alternative:** Store `status` and `stage` separately in persistence and `Pet.copyWith`, or manage repository listeners and tab/onboarding state inside a stateful `MainShellScreen` widget. Rejected because stored derived fields drift out of sync with stats/age (`NFR-ARS-08`) and direct repository access in widgets violates MVVM separation.
 **Consequences:** Persisting and updating pets through `FeedPetUseCase`, `PlayPetUseCase`, `SleepPetUseCase`, `AdoptPetUseCase`, and `AdvanceTimeUseCase` automatically keeps `status` and `stage` consistent, and `MainShellScreen` stays a thin UI shell bound to `MainShellViewModel`.
+
+## ADR-7: ClaimRewardUseCase Sequence: Catalog First, Server Claim, Payment, Remove Reward Last
+
+Author: Dayrren Adriel Sujaya
+
+**Context:** FR-EKS-05 requires the reward to remain pending if the claim fails, prevents it from being claimed twice (TC-19), and replaces
+the item with 50% of its price if the bag is full (TC-20). Item prices
+are only available in `ShopService.fetchCatalog()`, which is slow and
+can fail. `claimReward` draws a new reward every time it is called.
+NFR-UX-01 requires the button to be disabled while the process is
+running.
+**Decision:** `ClaimRewardUseCase` checks
+`InventoryRepository.totalCount()`. If the bag is full, it calls
+`ShopRepository.fetchCatalog()` **before**
+`ExpeditionRepository.claimRewardFromServer`. A catalog failure is
+mapped to `RewardFailedException`. The subsequent sequence is: record
+the base coins ("Expedition reward `<destination>`{=html}"), add the
+item to the bag or record the replacement coins ("Reward (bag full)"),
+then call `markRewardClaimed` last, followed by
+`AchievementTracker.onExpeditionRewardClaimed()`. Double taps are
+prevented by the `_inFlight` set in the use case and `_claiming` in
+`ExpeditionViewModel`.
+**Rationale:** Flutter architecture guidelines place logic involving
+more than one repository in a use case (domain layer), rather than in a
+repository or ViewModel. Placing steps that can fail before a step that
+cannot be repeated keeps the state consistent.
+**Rejected alternative:** Fetching the catalog after the draw, or using
+a static price table. The first option could discard the drawn reward if
+the catalog fetch fails. The second duplicates prices in two places and
+violates NFR-ARS-10.
+**Consequences:** Claiming a reward when the bag is full feels about 1
+second slower and has an additional chance of failure. A catalog failure
+uses the message "Failed to retrieve the reward, please try again",
+which is not specified in the SRS. If the app shuts down after the coins
+have been paid but before `markRewardClaimed`, the reward may be paid
+out twice rather than being lost.
+
+
+## ADR-8: Converting Service Maps into Domain Models Through a Mapper in the Data Layer
+
+Author: Dayrren Adriel Sujaya
+
+**Context:** §3.2 requires the repository to convert raw `Map` data from
+the service into domain models before passing it to the upper layers.
+NFR-ARS-09 requires service errors not to reach the View as raw
+exceptions. NFR-ARS-05 requires the service to be stored as a private
+field.
+
+**Decision:** `DestinationMapper.fromMap` and `RewardMapper.fromMap` are
+located in `data/mapper/` and are only used by `ExpeditionRepoImpl`. The
+repository catches `Exception` from the service and throws the domain
+exceptions `ExpeditionUnavailableException` or `RewardFailedException`,
+after which `ExpeditionViewModel` converts them into messages in the
+screen state. Models created from app logic (`Expedition`,
+`PendingReward`) use `toJson/fromJson` for persistence (NFR-DAT-01),
+rather than a mapper.
+
+**Rationale:** Flutter guidelines place the service beneath the
+repository, and the repository is responsible for translating raw data
+into domain models, so the upper layers do not know the server data
+format.
+
+**Rejected alternative:** `factory Destination.fromMap` inside the
+domain model. This was rejected because it would make the domain depend
+on the `ExpeditionService` format, and changes to the service would
+require editing the model.
+
+**Consequences:** Only one file needs to be changed if the service
+format changes. The trade-off is two additional files, and the
+`PetStage` enum names must be exactly `remaja` and `dewasa` so that
+`values.byName` does not throw an `ArgumentError`.
+
+
+## ADR-9: Module C Messages and Rule Values Are Defined Once
+
+Author: Dayrren Adriel Sujaya
+
+**Context:** NFR-ARS-10 requires every number and rule (price, limit,
+effect) to be defined once. Module C has the rejection messages from
+FR-EKS-02, the 50% percentage for a full bag (FR-EKS-05), as well as the
+rewards and thresholds for six achievements (FR-PCP-01).
+
+**Decision:** `ExpeditionRules` stores all expedition messages and
+`fullBagRefundPercent`. `AchievementRules` stores the IDs, names,
+rewards, and thresholds (3 pets, balance of 300, 3 claims). Only
+`AchievementRepositoryImpl` reads `AchievementRules.all`, while
+`AchievementTrackerImpl` uses the ID and threshold constants.
+
+**Rationale:** The *separation of concerns* principle and a single
+source of truth for rules ensure that changing a rule only requires
+modifying one line.
+
+**Rejected alternative:** Placing message and number literals directly
+in the use case and ViewModel. This was rejected because the same
+message (for example, "Currently on an expedition") would be scattered
+across the codebase and could easily become inconsistent.
+
+**Consequences:** Changing rules becomes easy, but readers have to open
+the rules file. The `loadFailed` and `noPetSelected` messages are not
+from the SRS, so their contents can be changed freely.
