@@ -5,7 +5,6 @@ class ExpeditionRules {
 
   static const onExpedition = 'Sedang berekspedisi';
   static const mustBeHealthy = 'Peliharaan harus sehat dulu';
-  static const mustKenyang = 'Peliharaan harus kenyang dulu';
   static const notEnoughEnergy = 'Energi kurang';
   static const claimFailed = 'Gagal mengambil hadiah, coba lagi';
   static const fullBagTitle = 'Hadiah (tas penuh)';
