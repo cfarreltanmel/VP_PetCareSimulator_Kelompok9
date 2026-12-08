@@ -3,6 +3,7 @@ import '../../../wallet/domain/transaction.dart';
 import '../item.dart';
 import '../repositories/inventory_repository.dart';
 import '../shop_exception.dart';
+import '../pricing_rules.dart';
 
 class SellItemUseCase {
   SellItemUseCase({
@@ -23,7 +24,7 @@ class SellItemUseCase {
       throw const ShopException('Barang habis');
     }
 
-    final earned = item.price ~/ 2;
+    final earned = PricingRules.sellPriceOf(item);   
 
     // (2) Kurangi tas dulu, lalu (3) catat koin masuk.
     await _inventory.remove(item.id, 1);
