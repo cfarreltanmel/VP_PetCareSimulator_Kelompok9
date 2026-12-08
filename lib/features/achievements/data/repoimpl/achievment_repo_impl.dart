@@ -13,8 +13,7 @@ class AchievementRepositoryImpl implements AchievementRepository {
     }
   }
 
-  static const _storageKey = 'achievements'; // unik, tidak bentrok dengan A dan B
-
+  static const _storageKey = 'achievements'; 
   final StorageService _storage;
   final Map<String, int> _unlockedHours = {};
   final _changes = StreamController<void>.broadcast();

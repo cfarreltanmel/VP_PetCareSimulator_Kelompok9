@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/entities/destinations.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/entities/pending_reward.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/exceptions/expedition_exception.dart';
-import 'package:pet_care_simulator/features/expeditions/domain/expedition_rules.dart';
+import 'package:pet_care_simulator/features/expeditions/domain/rules/expedition_rules.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/repositories/expedition_repository.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/usecases/claim_reward_use_case.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/usecases/start_expedition_use_case.dart';
