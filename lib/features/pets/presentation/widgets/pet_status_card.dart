@@ -27,25 +27,28 @@ class PetStatusCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Text(
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
                     pet.name,
                     style: theme.textTheme.headlineSmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Chip(
-                  label: Text(pet.status.label),
-                  backgroundColor: statusColor.withValues(alpha: 0.15),
-                  side: BorderSide(color: statusColor),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
+                  Chip(
+                    label: Text(pet.status.label),
+                    backgroundColor: statusColor.withValues(alpha: 0.15),
+                    side: BorderSide(color: statusColor),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
