@@ -171,7 +171,6 @@ class AppDependencies {
     );
     final petViewModel = PetViewModel(
       petRepository: petRepo,
-      clockRepository: clockRepo,
       inventoryRepository: inventoryRepo,
       expeditionRepository: expeditionRepo,
       feedPet: feedPet,
@@ -219,7 +218,6 @@ class AppDependencies {
   }
 
   void dispose() {
-    // ViewModel dulu, baru tracker dan repository.
     mainShellViewModel.dispose();
     petViewModel.dispose();
     shopViewModel.dispose();
