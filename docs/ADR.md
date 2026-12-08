@@ -93,41 +93,59 @@ Author: Christian Farrel Tanmel
 **Rejected alternative:** Store `status` and `stage` separately in persistence and `Pet.copyWith`, or manage repository listeners and tab/onboarding state inside a stateful `MainShellScreen` widget. Rejected because stored derived fields drift out of sync with stats/age (`NFR-ARS-08`) and direct repository access in widgets violates MVVM separation.
 **Consequences:** Persisting and updating pets through `FeedPetUseCase`, `PlayPetUseCase`, `SleepPetUseCase`, `AdoptPetUseCase`, and `AdvanceTimeUseCase` automatically keeps `status` and `stage` consistent, and `MainShellScreen` stays a thin UI shell bound to `MainShellViewModel`.
 
-## ADR-7: ClaimRewardUseCase Sequence: Catalog First, Server Claim, Payment, Remove Reward Last
+## ADR-7: ClaimRewardUseCase Uses a Static Base-Price Table, Not the Shop Catalog
 
 Author: Dayrren Adriel Sujaya
 
-**Context:** FR-EKS-05 requires the reward to remain pending if the claim fails, prevents it from being claimed twice (TC-19), and replaces
-the item with 50% of its price if the bag is full (TC-20). Item prices
-are only available in `ShopService.fetchCatalog()`, which is slow and
-can fail. `claimReward` draws a new reward every time it is called.
-NFR-UX-01 requires the button to be disabled while the process is
-running.
-**Decision:** `ClaimRewardUseCase` checks
-`InventoryRepository.totalCount()`. If the bag is full, it calls
-`ShopRepository.fetchCatalog()` **before**
-`ExpeditionRepository.claimRewardFromServer`. A catalog failure is
-mapped to `RewardFailedException`. The subsequent sequence is: record
-the base coins ("Expedition reward `<destination>`{=html}"), add the
-item to the bag or record the replacement coins ("Reward (bag full)"),
-then call `markRewardClaimed` last, followed by
-`AchievementTracker.onExpeditionRewardClaimed()`. Double taps are
-prevented by the `_inFlight` set in the use case and `_claiming` in
-`ExpeditionViewModel`.
-**Rationale:** Flutter architecture guidelines place logic involving
-more than one repository in a use case (domain layer), rather than in a
-repository or ViewModel. Placing steps that can fail before a step that
-cannot be repeated keeps the state consistent.
-**Rejected alternative:** Fetching the catalog after the draw, or using
-a static price table. The first option could discard the drawn reward if
-the catalog fetch fails. The second duplicates prices in two places and
-violates NFR-ARS-10.
-**Consequences:** Claiming a reward when the bag is full feels about 1
-second slower and has an additional chance of failure. A catalog failure
-uses the message "Failed to retrieve the reward, please try again",
-which is not specified in the SRS. If the app shuts down after the coins
-have been paid but before `markRewardClaimed`, the reward may be paid
-out twice rather than being lost.
+**Context:** FR-EKS-05 requires that a failed claim leaves the reward
+pending, that a reward cannot be claimed twice (TC-19), and that a full
+bag (10 items) replaces the item with coins worth 50% of its price,
+rounded down (TC-20). Item prices exist only in `ShopService.fetchCatalog()`
+(SVC-01), which takes 1 second and fails 10% of the time by default.
+`ExpeditionService.claimReward` draws a new random reward on every call.
+NFR-UX-01 requires the Claim button to be disabled while the request runs.
+
+**Decision:** `ExpeditionRules.rewardItemBasePrice` holds the base prices
+of the three items an expedition can drop (`biskuit` 10, `ikan` 25,
+`obat` 40). `ClaimRewardUseCase` has no dependency on `ShopRepository`.
+The sequence is:
+
+1. Call `ExpeditionRepository.claimRewardFromServer`. A failure throws
+   `RewardFailedException` and nothing has changed.
+2. Read `InventoryRepository.totalCount()` and compute the refund with
+   `ExpeditionRules.fullBagRefund(basePriceOf(itemId))` before any state
+   is modified.
+3. Record the base coins ("Hadiah ekspedisi <destination>").
+4. Add the item to the bag, or record the replacement coins
+   ("Hadiah (tas penuh)") if the bag is full.
+5. Call `markRewardClaimed` last, then
+   `AchievementTracker.onExpeditionRewardClaimed()`.
+Double taps are blocked by the `_inFlight` set in the use case and by
+`_claiming` in `ExpeditionViewModel`.
+
+**Rationale:** The Flutter architecture guide puts logic that spans more
+than one repository in a use case, and NFR-ARS-05 forbids repositories
+from knowing each other. Claiming a reward does not need the Shop, so it
+should not depend on the Shop server. A failure or delay in `ShopService`
+must not affect an expedition claim. NFR-ARS-10 is kept by defining the
+prices and the 50% rule in `ExpeditionRules`, one place within Module C.
+
+**Rejected alternative:** Calling `ShopRepository.fetchCatalog()` before
+`claimRewardFromServer` whenever the bag is full. It avoids duplicated
+prices, but it adds 1 second and a 10% chance of failure to a path that
+has nothing to do with the Shop. With `ShopService(failureRate: 1.0)` and
+`ExpeditionService(failureRate: 0)`, a TC-20 claim would fail because of
+the wrong service.
+
+**Consequences:** Prices exist in two places (`ShopService` and
+`ExpeditionRules`), so a price change in the service does not propagate
+automatically. The risk is low because services are copied as-is (SRS 2.3).
+An item id outside the table throws `StateError`, which makes a data bug
+visible instead of silently paying a wrong amount. If the app stops after
+the coins are paid but before `markRewardClaimed`, the reward may be paid
+twice rather than lost. If it stops after the server draw but before
+payment, the reward stays pending and a retry draws again. The full-bag
+refund uses the base price, not a discounted one.
 
 
 ## ADR-8: Converting Service Maps into Domain Models Through a Mapper in the Data Layer
