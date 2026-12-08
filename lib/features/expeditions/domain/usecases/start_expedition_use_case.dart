@@ -1,6 +1,5 @@
 import 'package:pet_care_simulator/features/expeditions/domain/entities/destinations.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/entities/expedition.dart';
-import 'package:pet_care_simulator/features/expeditions/domain/entities/reward.dart';
 import 'package:pet_care_simulator/features/expeditions/domain/repositories/expedition_repository.dart';
 import 'package:pet_care_simulator/features/pets/domain/models/pet.dart';
 import 'package:pet_care_simulator/features/pets/domain/repositories/pet_repository.dart';
