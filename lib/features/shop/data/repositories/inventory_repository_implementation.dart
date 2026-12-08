@@ -3,11 +3,15 @@ import 'dart:async';
 import '../../../../core/services/storage_service.dart';
 import '../../domain/inventory_entry.dart';
 import '../../domain/repositories/inventory_repository.dart';
+import '../../domain/inventory_rules.dart';
 
 class InventoryRepositoryImpl implements InventoryRepository {
   InventoryRepositoryImpl(this._storage) {
     final data = _storage.readJson(_storageKey);
-    if (data != null) {
+    if (data == null) {
+      // Pertama kali dibuka: isi awal sesuai S0.
+      _items.addAll(InventoryRules.startingItems);
+    } else {
       final list = data['items'] as List<dynamic>;
       for (final e in list) {
         final json = e as Map<String, dynamic>;
@@ -23,9 +27,9 @@ class InventoryRepositoryImpl implements InventoryRepository {
   final _changes = StreamController<void>.broadcast();
 
   List<InventoryEntry> _snapshot() => [
-        for (final e in _items.entries)
-          if (e.value > 0) InventoryEntry(itemId: e.key, quantity: e.value),
-      ];
+    for (final e in _items.entries)
+      if (e.value > 0) InventoryEntry(itemId: e.key, quantity: e.value),
+  ];
 
   @override
   Stream<List<InventoryEntry>> watchInventory() async* {
@@ -39,8 +43,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
   Future<int> quantityOf(String itemId) async => _items[itemId] ?? 0;
 
   @override
-  Future<int> totalCount() async =>
-      _items.values.fold<int>(0, (s, q) => s + q);
+  Future<int> totalCount() async => _items.values.fold<int>(0, (s, q) => s + q);
 
   @override
   Future<void> add(String itemId, int quantity) async {
@@ -61,9 +64,9 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   Future<void> _save() => _storage.writeJson(_storageKey, {
-        'items': [
-          for (final e in _items.entries)
-            if (e.value > 0) {'itemId': e.key, 'quantity': e.value},
-        ],
-      });
+    'items': [
+      for (final e in _items.entries)
+        if (e.value > 0) {'itemId': e.key, 'quantity': e.value},
+    ],
+  });
 }

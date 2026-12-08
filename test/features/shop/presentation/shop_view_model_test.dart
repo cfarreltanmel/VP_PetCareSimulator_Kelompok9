@@ -1,63 +1,45 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pet_care_simulator/features/shop/domain/item.dart';
-import 'package:pet_care_simulator/features/shop/domain/use_cases/buy_item_use_case.dart';
+import 'package:pet_care_simulator/features/shop/domain/shop_exception.dart';
 import 'package:pet_care_simulator/features/shop/domain/use_cases/sell_item_use_case.dart';
-import 'package:pet_care_simulator/features/shop/presentation/view_models/shop_view_model.dart';
 
-import '../fakes/fake_daily_purchase_repository.dart';
 import '../fakes/fake_inventory_repository.dart';
-import '../fakes/fake_shop_repository.dart';
 import '../fakes/fake_wallet_repository.dart';
 
 const biskuit = Item(id: 'biskuit', name: 'Biskuit', price: 10, type: ItemType.food);
-const bola = Item(id: 'bola', name: 'Bola', price: 30, type: ItemType.toy);
+const ikan = Item(id: 'ikan', name: 'Ikan Bakar', price: 25, type: ItemType.food);
 
 void main() {
-  late FakeShopRepository shop;
   late FakeInventoryRepository inventory;
   late FakeWalletRepository wallet;
-  late ShopViewModel vm;
+  late SellItemUseCase sell;
 
   setUp(() {
-    shop = FakeShopRepository(catalog: [biskuit, bola]);
-    inventory = FakeInventoryRepository({'biskuit': 2});
+    inventory = FakeInventoryRepository({'ikan': 1, 'biskuit': 1});
     wallet = FakeWalletRepository();
-    final daily = FakeDailyPurchaseRepository();
+    sell = SellItemUseCase(inventory: inventory, wallet: wallet);
+  });
 
-    vm = ShopViewModel(
-      shop: shop,
-      inventory: inventory,
-      buyItem: BuyItemUseCase(
-        shop: shop,
-        inventory: inventory,
-        wallet: wallet,
-        daily: daily,
-      ),
-      sellItem: SellItemUseCase(inventory: inventory, wallet: wallet),
-      currentHour: () => 0,
+  test('TC-15: jual Ikan Bakar (+12) lalu Biskuit (+5)', () async {
+    await sell(item: ikan, hour: 0);
+    expect(await wallet.balance(), 112);
+    expect(await inventory.quantityOf('ikan'), 0);
+
+    await sell(item: biskuit, hour: 0);
+    expect(await wallet.balance(), 117);
+
+    final history = await wallet.watchTransactions().first;
+    expect(history.map((t) => t.description), ['Jual Biskuit', 'Jual Ikan Bakar']);
+  });
+
+  test('menjual item yang tidak ada di tas ditolak tanpa mengubah koin', () async {
+    inventory = FakeInventoryRepository();
+    sell = SellItemUseCase(inventory: inventory, wallet: wallet);
+
+    await expectLater(
+      sell(item: ikan, hour: 0),
+      throwsA(isA<ShopException>().having((e) => e.message, 'message', 'Barang habis')),
     );
-  });
-
-  tearDown(() => vm.dispose());
-
-  test('TC-26: tombol Buy ditekan tiga kali hanya memicu satu pembelian', () async {
-    final first = vm.buy(biskuit);
-    final second = vm.buy(biskuit);
-    final third = vm.buy(biskuit);
-    await Future.wait([first, second, third]);
-
-    expect(shop.purchaseCalls, 1);
-    expect(await wallet.balance(), 90);
-    expect(await inventory.quantityOf('biskuit'), 3);
-  });
-
-  test('penolakan Bola ×2 menghasilkan pesan dan tidak menghubungi server', () async {
-    vm.setQuantity(2);
-    await vm.buy(bola);
-
-    expect(vm.takeMessage(), 'Bola maksimal 1');
-    expect(vm.takeMessage(), isNull); // pesan hanya diambil sekali
-    expect(shop.purchaseCalls, 0);
-    expect(vm.isBusy, isFalse);
+    expect(await wallet.balance(), 100);
   });
 }

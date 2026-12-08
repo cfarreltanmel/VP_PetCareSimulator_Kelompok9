@@ -51,7 +51,6 @@ class _ShopScreenState extends State<ShopScreen> {
     final vm = widget.viewModel;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Toko')),
       body: ListenableBuilder(
         listenable: vm,
         builder: (context, _) {
