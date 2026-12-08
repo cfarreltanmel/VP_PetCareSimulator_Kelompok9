@@ -5,3 +5,7 @@ class ExpeditionUnavailableException implements Exception {
 class RewardFailedException implements Exception {
   const RewardFailedException();
 }
+class ExpeditionRejectedException implements Exception {
+  const ExpeditionRejectedException(this.message);
+  final String message;
+}

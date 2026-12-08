@@ -14,7 +14,7 @@ class ExpeditionService {
       'minEnergy': 40,
       'energyCost': 30,
       'minStage': 'remaja',
-      'coinMin': 10,
+      'coinMin': 10,  
       'coinMax': 25,
     },
     {
