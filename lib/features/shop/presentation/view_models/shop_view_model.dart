@@ -60,6 +60,8 @@ class ShopViewModel extends ChangeNotifier {
   String? get catalogError => _catalogError;
   bool get isBusy => _busy;
   int get quantity => _quantity;
+  int get minQuantity => PricingRules.minBuyQuantity;
+  int get maxQuantity => PricingRules.maxBuyQuantity;
   int get usedSlots => _inventory.fold<int>(0, (s, e) => s + e.quantity);
   int get capacity => PricingRules.maxInventorySlots;
 
