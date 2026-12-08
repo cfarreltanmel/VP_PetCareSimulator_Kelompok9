@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../domain/models/pet.dart';
 import 'pet_stat_bar.dart';
 
-/// Displays the selected pet's identity, derived state, activity, and stat bars (UI-02).
 class PetStatusCard extends StatelessWidget {
   const PetStatusCard({
     super.key,

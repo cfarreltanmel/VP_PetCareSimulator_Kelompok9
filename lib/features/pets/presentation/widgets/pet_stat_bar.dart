@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Displays a single clamped 0-100 pet stat bar with accessibility label (UI-02).
 class PetStatBar extends StatelessWidget {
   const PetStatBar({
     super.key,
