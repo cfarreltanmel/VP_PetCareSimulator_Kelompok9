@@ -1,4 +1,5 @@
 import '../../pets/domain/models/pet.dart';
+import 'dart:async';
 
 abstract class AchievementTracker {
   Future<void> onFeedCompleted({
