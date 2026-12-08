@@ -187,7 +187,7 @@ class AppDependencies {
       buyItem: buyItem,
       sellItem: sellItem,
     );
-    final walletViewModel = WalletViewModel(wallet: walletRepo);
+    final walletViewModel = WalletViewModel(wallet: walletRepo, clock: clockRepo);
     final expeditionViewModel = ExpeditionViewModel(
       expeditions: expeditionRepo,
       pets: petRepo,
